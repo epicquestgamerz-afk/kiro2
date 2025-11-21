@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KIRO Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing: border-box; }
+body {
+    margin:0; padding:0;
+    font-family: 'Poppins', sans-serif;
+    background: #fdf5ff;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding-top:20px;
+    min-height:100vh;
+}
+.app {
+    width: 95%;
+    max-width: 400px;
+    background: #ffffffdd;
+    backdrop-filter: blur(20px);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+}
+.header {
+    text-align:center;
+    margin-bottom:15px;
+    font-size:18px;
+    font-weight:bold;
+}
+.tabs {
+    display:flex;
+    gap:5px;
+    margin-bottom:15px;
+    overflow-x:auto;
+}
+.tab {
+    flex:1;
+    background:#ffe6fa;
+    border:none;
+    padding:10px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:12px;
+    text-align:center;
+    transition:0.2s;
+    white-space:nowrap;
+}
+.tab.active { background:#c8e7ff; font-weight:bold; }
+.display {
+    background:#fff;
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:15px;
+    font-size:28px;
+    text-align:right;
+    min-height:60px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+    word-break: break-all;
+}
+.grid {
+    display:grid;
+    grid-template-columns: repeat(4,1fr);
+    gap:10px;
+    margin-bottom:15px;
+}
+.btn {
+    background:white;
+    border:none;
+    border-radius:40px;
+    padding:20px 0;
+    font-size:20px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    cursor:pointer;
+    transition:0.1s;
+    user-select:none;
+}
+.btn:active { transform:scale(0.92); }
+.op { background:#ffd1f3; }
+.equal { background:#c8e7ff; grid-column: span 2; }
+.action-btn {
+    width:100%;
+    padding:12px;
+    background:#b1e0ff;
+    border:none;
+    border-radius:10px;
+    font-size:15px;
+    cursor:pointer;
+    margin-bottom:10px;
+}
+input, textarea {
+    width:100%;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #ddd;
+    margin-bottom:10px;
+    font-size:14px;
+}
+.output {
+    margin-top:10px;
+    padding:10px;
+    background:#fff;
+    border-radius:10px;
+    min-height:50px;
+    font-size:14px;
+    word-break: break-word;
+}
+@media(max-width:400px){ .btn { padding:15px 0; font-size:18px; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="header">👋 Welcome back, Boss.<br>KIRO Calculator is ready.</div>
+
+<div class="tabs">
+    <button class="tab active" onclick="switchMode('calc')">🔢 Calculator</button>
+    <button class="tab" onclick="switchMode('homework')">📚 Homework</button>
+    <button class="tab" onclick="switchMode('business')">📈 Business</button>
+    <button class="tab" onclick="switchMode('invest')">💼 Investor</button>
+</div>
+
+<!-- CALCULATOR -->
+<div id="calcMode">
+    <div class="display" id="display">0</div>
+    <div class="grid">
+        <!-- Numbers -->
+        <button class="btn">7</button>
+        <button class="btn">8</button>
+        <button class="btn">9</button>
+        <button class="btn op">+</button>
+        <button class="btn">4</button>
+        <button class="btn">5</button>
+        <button class="btn">6</button>
+        <button class="btn op">-</button>
+        <button class="btn">1</button>
+        <button class="btn">2</button>
+        <button class="btn">3</button>
+        <button class="btn op">*</button>
+        <button class="btn">0</button>
+        <button class="btn">.</button>
+        <button class="btn op">/</button>
+        <button class="btn equal">=</button>
+        <!-- Extra Symbols -->
+        <button class="btn">%</button>
+        <button class="btn">^</button>
+        <button class="btn">()</button>
+        <button class="btn">DEL</button>
+    </div>
+</div>
+
+<!-- HOMEWORK -->
+<div id="homeworkMode" style="display:none;">
+    <textarea id="hwInput" placeholder="Enter math problem..."></textarea>
+    <button class="action-btn" onclick="solveHomework()">Solve Step-by-Step</button>
+    <div class="output" id="hwOutput"></div>
+</div>
+
+<!-- BUSINESS -->
+<div id="businessMode" style="display:none;">
+    <input id="cp" type="number" placeholder="Cost Price">
+    <input id="pack" type="number" placeholder="Packaging Cost">
+    <input id="market" type="number" placeholder="Marketing Cost">
+    <input id="commission" type="number" placeholder="Commission %">
+    <input id="tax" type="number" placeholder="Tax %">
+    <input id="sp" type="number" placeholder="Selling Price">
+    <button class="action-btn" onclick="calcBusiness()">Calculate</button>
+    <div class="output" id="bizOutput"></div>
+</div>
+
+<!-- INVESTOR -->
+<div id="investMode" style="display:none;">
+    <input id="valuation" type="number" placeholder="Company Valuation (₹)">
+    <input id="equity" type="number" placeholder="Equity Percentage">
+    <button class="action-btn" onclick="calcEquity()">Calculate</button>
+    <div class="output" id="invOutput"></div>
+</div>
+
+</div>
+
+<script>
+// Mode switching
+function switchMode(mode){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    event.target.classList.add('active');
+    ['calcMode','homeworkMode','businessMode','investMode'].forEach(m=>{
+        document.getElementById(m).style.display = (m.startsWith(mode))?'block':'none';
+    });
+}
+
+// Calculator logic
+const display = document.getElementById("display");
+let current = "";
+
+function safeEval(str){
+    try{ return Function("return " + str)(); } 
+    catch{return "Error";}
+}
+
+document.querySelectorAll('.btn').forEach(btn=>{
+    btn.onclick = ()=>{
+        let v = btn.innerText;
+        if(v==='C') current='';
+        else if(v==='DEL') current = current.slice(0,-1);
+        else if(v==='=') current = safeEval(current).toString();
+        else current += v;
+        display.innerText = current || '0';
+    }
+});
+
+// Homework
+function solveHomework(){
+    let exp = document.getElementById("hwInput").value;
+    let steps = exp.replace(/\s+/g,'');
+    document.getElementById("hwOutput").innerHTML = `Expression: ${exp}<br><br>Result: <b>${safeEval(steps)}</b>`;
+}
+
+// Business
+function calcBusiness(){
+    let cp=+document.getElementById("cp").value;
+    let pack=+document.getElementById("pack").value;
+    let market=+document.getElementById("market").value;
+    let comm=+document.getElementById("commission").value;
+    let tax=+document.getElementById("tax").value;
+    let sp=+document.getElementById("sp").value;
+
+    let totalCost = cp + pack + market + (cp*comm/100) + (cp*tax/100);
+    let profit = sp - totalCost;
+    let margin = (profit/totalCost*100).toFixed(2);
+
+    document.getElementById("bizOutput").innerHTML = 
+        `Total Cost: ₹${totalCost}<br>Profit: ₹${profit}<br>Margin: ${margin}%<br>Status: ${profit>=0?"PROFIT🔥":"LOSS❌"}`;
+}
+
+// Investor
+function calcEquity(){
+    let val=+document.getElementById("valuation").value;
+    let eq=+document.getElementById("equity").value;
+    let worth = (val*eq)/100;
+    document.getElementById("invOutput").innerHTML = `You own: <b>₹${worth}</b> worth of the company`;
+}
+</script>
+
+</body>
+</html>
